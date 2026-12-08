@@ -1,0 +1,9 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+contracts/cache/
+contracts/out/
+contracts/broadcast/
+frontend/node_modules/
+frontend/.next/

@@ -1,0 +1,367 @@
+
+import os
+import json
+from pathlib import Path
+from secrets import compare_digest
+
+from fastapi import FastAPI, HTTPException, Security, Depends
+from fastapi.security import APIKeyHeader
+from pydantic import BaseModel, Field
+from web3 import Web3
+from dotenv import load_dotenv
+
+
+# ==========================================
+# ENVIRONMENT CONFIGURATION
+# ==========================================
+
+load_dotenv()
+
+RPC_URL = os.getenv(
+    "RPC_URL",
+    "http://127.0.0.1:8545"
+)
+
+CONTRACT_ADDRESS = os.getenv(
+    "CONTRACT_ADDRESS",
+    "0x5FbDB2315678afecb367f032d93F642f64180aa3"
+)
+
+API_KEY = os.getenv("BATTERY_API_KEY", "")
+
+
+# ==========================================
+# FASTAPI APPLICATION
+# ==========================================
+
+app = FastAPI(
+    title="Battery Passport API",
+    version="1.1.0",
+    description="Blockchain-based Digital Battery Passport"
+)
+
+
+# ==========================================
+# BLOCKCHAIN CONNECTION
+# ==========================================
+
+w3 = Web3(
+    Web3.HTTPProvider(RPC_URL)
+)
+
+ABI_PATH = (
+    Path(__file__).parent
+    / "battery_passport_abi.json"
+)
+
+with open(ABI_PATH, encoding="utf-8") as file:
+    abi = json.load(file)
+
+contract = w3.eth.contract(
+    address=Web3.to_checksum_address(CONTRACT_ADDRESS),
+    abi=abi
+)
+
+
+# ==========================================
+# API KEY SECURITY
+# ==========================================
+
+api_key_header = APIKeyHeader(
+    name="X-API-Key",
+    auto_error=False
+)
+
+
+def require_api_key(
+    api_key: str | None = Security(api_key_header)
+) -> None:
+
+    if not API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="API authentication not configured"
+        )
+
+    if not api_key or not compare_digest(
+        api_key.encode("utf-8"),
+        API_KEY.encode("utf-8")
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid API key"
+        )
+
+
+# ==========================================
+# PYDANTIC DATA MODEL
+# ==========================================
+
+class BatteryRegistration(BaseModel):
+
+    serial_number: str = Field(min_length=1)
+    manufacturer: str = Field(min_length=1)
+    chemistry: str = Field(min_length=1)
+    capacity_wh: int = Field(gt=0)
+    manufactured_at: int = Field(gt=0)
+    metadata_uri: str
+    data_hash: str
+
+
+# ==========================================
+# ROOT ENDPOINT
+# ==========================================
+
+@app.get("/")
+def root():
+
+    return {
+        "project": "Battery Passport Platform",
+        "version": "1.1.0"
+    }
+
+
+# ==========================================
+# HEALTH CHECK
+# ==========================================
+
+@app.get("/health")
+def health():
+
+    return {
+        "status": "online",
+        "blockchain_connected": w3.is_connected()
+    }
+
+
+# ==========================================
+# BLOCKCHAIN STATUS
+# ==========================================
+
+@app.get("/blockchain/status")
+def blockchain_status():
+
+    if not w3.is_connected():
+        raise HTTPException(
+            503, "Blockchain unavailable"
+        )
+
+    return {
+        "connected": True,
+        "chain_id": w3.eth.chain_id,
+        "block_number": w3.eth.block_number,
+        "contract_address": CONTRACT_ADDRESS
+    }
+
+
+# ==========================================
+# BATTERY COUNT
+# ==========================================
+
+@app.get("/batteries/count")
+def battery_count():
+
+    if not w3.is_connected():
+        raise HTTPException(
+            503, "Blockchain unavailable"
+        )
+
+    return {
+        "total_batteries":
+            contract.functions.totalBatteries().call()
+    }
+
+
+# ==========================================
+# GET BATTERY PASSPORT
+# ==========================================
+
+@app.get("/batteries/{battery_id}")
+def get_battery(battery_id: str):
+
+    try:
+        identifier = Web3.to_bytes(
+            hexstr=battery_id
+        )
+
+        if len(identifier) != 32:
+            raise ValueError("Invalid battery ID")
+
+    except (ValueError, TypeError):
+        raise HTTPException(
+            400, "Invalid battery ID"
+        )
+
+    if not w3.is_connected():
+        raise HTTPException(
+            503, "Blockchain unavailable"
+        )
+
+    try:
+        battery = contract.functions.getBattery(
+            identifier
+        ).call()
+
+    except Exception as exc:
+
+        if "Battery not found" in str(exc):
+            raise HTTPException(
+                404, "Battery not found"
+            )
+
+        raise HTTPException(
+            502, "Blockchain query failed"
+        )
+
+    return {
+        "battery_id": battery_id,
+        "serial_number": battery[0],
+        "manufacturer": battery[1],
+        "chemistry": battery[2],
+        "capacity_wh": battery[3],
+        "manufactured_at": battery[4],
+        "metadata_uri": battery[5],
+        "data_hash": Web3.to_hex(battery[6]),
+        "exists": battery[7]
+    }
+
+
+# ==========================================
+# VERIFY BATTERY HASH
+# ==========================================
+
+@app.post("/batteries/verify")
+def verify_battery(
+    battery_id: str,
+    data_hash: str
+):
+
+    try:
+        identifier = Web3.to_bytes(
+            hexstr=battery_id
+        )
+
+        hash_bytes = Web3.to_bytes(
+            hexstr=data_hash
+        )
+
+        if len(identifier) != 32:
+            raise ValueError("Invalid battery ID")
+
+        if len(hash_bytes) != 32:
+            raise ValueError("Invalid hash")
+
+    except (ValueError, TypeError):
+        raise HTTPException(
+            400, "Invalid ID or hash"
+        )
+
+    if not w3.is_connected():
+        raise HTTPException(
+            503, "Blockchain unavailable"
+        )
+
+    try:
+        verified = contract.functions.verifyBattery(
+            identifier,
+            hash_bytes
+        ).call()
+
+    except Exception:
+        raise HTTPException(
+            502, "Blockchain verification failed"
+        )
+
+    return {
+        "battery_id": battery_id,
+        "verified": verified
+    }
+
+
+# ==========================================
+# REGISTER BATTERY - PROTECTED ENDPOINT
+# ==========================================
+
+@app.post(
+    "/batteries/register",
+    dependencies=[Depends(require_api_key)]
+)
+def register_battery(data: BatteryRegistration):
+
+    if not w3.is_connected():
+        raise HTTPException(
+            503, "Blockchain unavailable"
+        )
+
+    if w3.eth.chain_id != 31337:
+        raise HTTPException(
+            403, "Local testing only"
+        )
+
+    try:
+        hash_bytes = Web3.to_bytes(
+            hexstr=data.data_hash
+        )
+
+        if len(hash_bytes) != 32:
+            raise ValueError("Invalid hash")
+
+        if hash_bytes == bytes(32):
+            raise ValueError("Empty hash")
+
+    except (ValueError, TypeError):
+        raise HTTPException(
+            400, "Invalid data hash"
+        )
+
+    try:
+        sender = w3.eth.accounts[0]
+
+        tx_hash = contract.functions.registerBattery(
+            data.serial_number,
+            data.manufacturer,
+            data.chemistry,
+            data.capacity_wh,
+            data.manufactured_at,
+            data.metadata_uri,
+            hash_bytes
+        ).transact({
+            "from": sender
+        })
+
+        receipt = w3.eth.wait_for_transaction_receipt(
+            tx_hash
+        )
+
+        if receipt.status != 1:
+            raise HTTPException(
+                400, "Transaction failed"
+            )
+
+        events = (
+            contract.events.BatteryRegistered()
+            .process_receipt(receipt)
+        )
+
+        if not events:
+            raise HTTPException(
+                502, "Registration event not found"
+            )
+
+        return {
+            "status": "registered",
+            "battery_id": Web3.to_hex(
+                events[0]["args"]["batteryId"]
+            ),
+            "transaction_hash": Web3.to_hex(tx_hash),
+            "block_number": receipt.blockNumber,
+            "gas_used": receipt.gasUsed
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        raise HTTPException(
+            400, "Battery registration failed"
+        )
