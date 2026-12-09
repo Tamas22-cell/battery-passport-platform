@@ -39,7 +39,7 @@ pydantic==2.14.4
 pydantic_core==2.50.5
 python-dotenv==1.2.4
 pyunormalize==18.0.0
-pywin32==312
+pywin32==312; sys_platform == "win32"
 PyYAML==6.0.4
 regex==2026.12.6
 requests==2.34.2
