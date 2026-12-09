@@ -437,3 +437,8 @@ def database_batteries():
         raise HTTPException(
             503, "Database query failed"
         )
+
+    from .ipfs_routes import router as ipfs_router
+
+from .ipfs_routes import router as ipfs_router
+app.include_router(ipfs_router)
