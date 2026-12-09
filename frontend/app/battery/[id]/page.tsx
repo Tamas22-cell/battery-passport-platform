@@ -21,30 +21,70 @@ type Battery = {
   exists: boolean;
 };
 
+type Compliance = {
+  agent: string;
+  version: string;
+  technical_score: number;
+  status: string;
+  passed_checks: number;
+  total_checks: number;
+  failed_checks: string[];
+  checks: Record<string, boolean>;
+};
+
 function BatteryDetails() {
   const { id } = useParams<{ id: string }>();
 
   const [battery, setBattery] =
     useState<Battery | null>(null);
 
+  const [compliance, setCompliance] =
+    useState<Compliance | null>(null);
+
   const [error, setError] = useState("");
+  const [complianceError, setComplianceError] = useState("");
   const [passportUrl, setPassportUrl] = useState("");
 
   useEffect(() => {
+    const controller = new AbortController();
+
     setPassportUrl(
       `${window.location.origin}/battery/${id}`
     );
 
-    fetch(`${API}/batteries/${encodeURIComponent(id)}`)
+    fetch(`${API}/batteries/${encodeURIComponent(id)}`, {
+      signal: controller.signal
+    })
       .then((response) => {
         if (!response.ok) {
           throw new Error("Battery not found");
         }
-
         return response.json();
       })
       .then(setBattery)
-      .catch((err) => setError(err.message));
+      .catch((err) => {
+        if (err.name !== "AbortError") {
+          setError(err.message);
+        }
+      });
+
+    fetch(`${API}/compliance/battery/${encodeURIComponent(id)}`, {
+      signal: controller.signal
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("Compliance report unavailable");
+        }
+        return response.json();
+      })
+      .then(setCompliance)
+      .catch((err) => {
+        if (err.name !== "AbortError") {
+          setComplianceError(err.message);
+        }
+      });
+
+    return () => controller.abort();
   }, [id]);
 
   if (error) {
@@ -107,7 +147,11 @@ function BatteryDetails() {
           Blockchain Registration
         </p>
 
-        <h2 className="text-2xl font-bold text-emerald-400 mt-2">
+        <h2 className={`text-2xl font-bold mt-2 ${
+          battery.exists
+            ? "text-emerald-400"
+            : "text-red-400"
+        }`}>
           {battery.exists ? "Registered" : "Not Registered"}
         </h2>
 
@@ -137,6 +181,133 @@ function BatteryDetails() {
         ))}
 
       </section>
+
+      {/* COMPLIANCE AGENT */}
+
+      <section className="bg-slate-900 border border-slate-800 rounded-xl p-8 mt-8">
+
+        <p className="text-blue-400 text-sm tracking-widest">
+          AUTOMATED TECHNICAL ANALYSIS
+        </p>
+
+        <h2 className="text-2xl font-bold mt-2 mb-6">
+          Battery Compliance Agent
+        </h2>
+
+        {complianceError && (
+          <p className="text-red-400">
+            {complianceError}
+          </p>
+        )}
+
+        {!compliance && !complianceError && (
+          <p className="text-slate-400">
+            Loading compliance report...
+          </p>
+        )}
+
+        {compliance && (
+          <>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+
+              <div className="bg-slate-950 rounded-xl p-5">
+
+                <p className="text-slate-400">
+                  Technical Score
+                </p>
+
+                <p className="text-4xl font-bold text-emerald-400 mt-2">
+                  {compliance.technical_score}%
+                </p>
+
+              </div>
+
+              <div className="bg-slate-950 rounded-xl p-5">
+
+                <p className="text-slate-400">
+                  Passed Checks
+                </p>
+
+                <p className="text-4xl font-bold text-blue-400 mt-2">
+                  {compliance.passed_checks}/
+                  {compliance.total_checks}
+                </p>
+
+              </div>
+
+              <div className="bg-slate-950 rounded-xl p-5">
+
+                <p className="text-slate-400">
+                  Status
+                </p>
+
+                <p className={`text-lg font-bold mt-3 ${
+                  compliance.status === "PASSED"
+                    ? "text-emerald-400"
+                    : "text-amber-400"
+                }`}>
+                  {compliance.status}
+                </p>
+
+              </div>
+
+            </div>
+
+            <div className="w-full bg-slate-700 rounded-full h-3 mb-8">
+
+              <div
+                className="bg-emerald-500 h-3 rounded-full"
+                style={{
+                  width: `${compliance.technical_score}%`
+                }}
+              />
+
+            </div>
+
+            <h3 className="text-xl font-semibold mb-4">
+              Technical Checks
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+
+              {Object.entries(compliance.checks).map(
+                ([name, passed]) => (
+
+                  <div
+                    key={name}
+                    className="bg-slate-950 rounded-lg p-4 flex justify-between gap-3"
+                  >
+
+                    <span className="text-slate-300">
+                      {name.replaceAll("_", " ")}
+                    </span>
+
+                    <span className={
+                      passed
+                        ? "text-emerald-400"
+                        : "text-red-400"
+                    }>
+                      {passed ? "PASSED" : "FAILED"}
+                    </span>
+
+                  </div>
+                )
+              )}
+
+            </div>
+
+            <p className="text-slate-500 text-sm mt-6">
+              Rule-based technical assessment.
+              Not an official regulatory certification.
+            </p>
+
+          </>
+        )}
+
+      </section>
+
+      {/* QR CODE */}
 
       <section className="bg-slate-900 border border-slate-800 rounded-xl p-8 mt-8">
 

@@ -453,3 +453,7 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"]
 )
+
+from .compliance_routes import router as compliance_router
+
+app.include_router(compliance_router)
