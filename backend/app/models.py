@@ -3,13 +3,18 @@ from sqlalchemy import (
     Integer,
     String,
     BigInteger,
+    Boolean,
     DateTime,
-    Boolean
+    UniqueConstraint,
+    func
 )
-from sqlalchemy.sql import func
 
 from .database import Base
 
+
+# ==========================================
+# BATTERY PASSPORT MODEL
+# ==========================================
 
 class Battery(Base):
 
@@ -20,26 +25,71 @@ class Battery(Base):
     battery_id = Column(
         String(66),
         unique=True,
-        nullable=False,
-        index=True
+        index=True,
+        nullable=False
     )
 
-    serial_number = Column(String(100), nullable=False)
-    manufacturer = Column(String(200), nullable=False)
-    chemistry = Column(String(50), nullable=False)
-    capacity_wh = Column(BigInteger, nullable=False)
-    manufactured_at = Column(BigInteger, nullable=False)
+    serial_number = Column(String(100))
+    manufacturer = Column(String(200))
+    chemistry = Column(String(50))
+
+    capacity_wh = Column(BigInteger)
+    manufactured_at = Column(BigInteger)
 
     metadata_uri = Column(String(500))
-    data_hash = Column(String(66), nullable=False)
+    data_hash = Column(String(66))
 
-    contract_address = Column(String(42), nullable=False)
+    contract_address = Column(String(42))
     transaction_hash = Column(String(66))
-    chain_id = Column(Integer, nullable=False)
 
-    verified = Column(Boolean, default=False)
+    chain_id = Column(Integer)
+
+    verified = Column(
+        Boolean,
+        default=False
+    )
 
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now()
+    )
+
+
+# ==========================================
+# BLOCKCHAIN SYNC CHECKPOINT MODEL
+# ==========================================
+
+class SyncCheckpoint(Base):
+
+    __tablename__ = "sync_checkpoints"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "chain_id",
+            "contract_address",
+            name="uq_sync_chain_contract"
+        ),
+    )
+
+    id = Column(Integer, primary_key=True)
+
+    chain_id = Column(
+        Integer,
+        nullable=False
+    )
+
+    contract_address = Column(
+        String(42),
+        nullable=False
+    )
+
+    last_processed_block = Column(
+        BigInteger,
+        nullable=False
+    )
+
+    updated_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now()
     )
