@@ -1,4 +1,3 @@
-
 import os
 import json
 from pathlib import Path
@@ -9,6 +8,11 @@ from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 from web3 import Web3
 from dotenv import load_dotenv
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from .database import engine, SessionLocal
+from .models import Battery
 
 
 # ==========================================
@@ -36,7 +40,7 @@ API_KEY = os.getenv("BATTERY_API_KEY", "")
 
 app = FastAPI(
     title="Battery Passport API",
-    version="1.1.0",
+    version="1.2.0",
     description="Blockchain-based Digital Battery Passport"
 )
 
@@ -117,7 +121,7 @@ def root():
 
     return {
         "project": "Battery Passport Platform",
-        "version": "1.1.0"
+        "version": "1.2.0"
     }
 
 
@@ -364,4 +368,72 @@ def register_battery(data: BatteryRegistration):
     except Exception:
         raise HTTPException(
             400, "Battery registration failed"
+        )
+
+
+# ==========================================
+# POSTGRESQL DATABASE STATUS
+# ==========================================
+
+@app.get("/database/status")
+def database_status():
+
+    if engine is None:
+        raise HTTPException(
+            503, "Database not configured"
+        )
+
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+    except SQLAlchemyError:
+        raise HTTPException(
+            503, "Database unavailable"
+        )
+
+    return {
+        "database": "PostgreSQL",
+        "provider": "Neon",
+        "connected": True
+    }
+
+
+# ==========================================
+# LIST DATABASE BATTERIES
+# ==========================================
+
+@app.get("/database/batteries")
+def database_batteries():
+
+    if SessionLocal is None:
+        raise HTTPException(
+            503, "Database not configured"
+        )
+
+    try:
+        with SessionLocal() as db:
+
+            batteries = db.query(Battery).all()
+
+            return [
+                {
+                    "battery_id": battery.battery_id,
+                    "serial_number": battery.serial_number,
+                    "manufacturer": battery.manufacturer,
+                    "chemistry": battery.chemistry,
+                    "capacity_wh": battery.capacity_wh,
+                    "manufactured_at": battery.manufactured_at,
+                    "metadata_uri": battery.metadata_uri,
+                    "data_hash": battery.data_hash,
+                    "contract_address": battery.contract_address,
+                    "chain_id": battery.chain_id,
+                    "verified": battery.verified
+                }
+                for battery in batteries
+            ]
+
+    except SQLAlchemyError:
+        raise HTTPException(
+            503, "Database query failed"
         )
