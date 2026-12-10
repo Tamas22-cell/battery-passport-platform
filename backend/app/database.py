@@ -2,21 +2,32 @@ import os
 
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+DATABASE_URL = DATABASE_URL.strip("\"'").strip()
+
+if DATABASE_URL.startswith("DATABASE_URL="):
+    DATABASE_URL = DATABASE_URL.split("=", 1)[1]
+    DATABASE_URL = DATABASE_URL.strip().strip("\"'")
 
 if DATABASE_URL:
-    DATABASE_URL = DATABASE_URL.replace(
-        "postgresql://",
-        "postgresql+psycopg://",
-        1
-    )
+
+    try:
+        url = make_url(DATABASE_URL)
+    except Exception:
+        raise RuntimeError(
+            "DATABASE_URL has invalid format"
+        ) from None
+
+    if url.drivername in ("postgres", "postgresql"):
+        url = url.set(drivername="postgresql+psycopg")
 
     engine = create_engine(
-        DATABASE_URL,
+        url,
         pool_pre_ping=True,
         pool_recycle=300
     )
@@ -26,6 +37,7 @@ if DATABASE_URL:
         autoflush=False,
         autocommit=False
     )
+
 else:
     engine = None
     SessionLocal = None
@@ -34,6 +46,7 @@ Base = declarative_base()
 
 
 def get_db():
+
     if SessionLocal is None:
         raise RuntimeError("Database not configured")
 
