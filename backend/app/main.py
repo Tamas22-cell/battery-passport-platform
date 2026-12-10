@@ -1,10 +1,15 @@
 import os
 import json
+import hashlib
+import re
+
 from pathlib import Path
 from secrets import compare_digest
 
 from fastapi import FastAPI, HTTPException, Security, Depends
 from fastapi.security import APIKeyHeader
+from fastapi.middleware.cors import CORSMiddleware
+
 from pydantic import BaseModel, Field
 from web3 import Web3
 from dotenv import load_dotenv
@@ -40,8 +45,24 @@ API_KEY = os.getenv("BATTERY_API_KEY", "")
 
 app = FastAPI(
     title="Battery Passport API",
-    version="1.2.0",
+    version="1.3.0",
     description="Blockchain-based Digital Battery Passport"
+)
+
+
+# ==========================================
+# CORS CONFIGURATION
+# ==========================================
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "https://battery-passport-platform.vercel.app"
+    ],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"]
 )
 
 
@@ -121,7 +142,7 @@ def root():
 
     return {
         "project": "Battery Passport Platform",
-        "version": "1.2.0"
+        "version": "1.3.0"
     }
 
 
@@ -154,7 +175,7 @@ def blockchain_status():
         "connected": True,
         "chain_id": w3.eth.chain_id,
         "block_number": w3.eth.block_number,
-        "contract_address": CONTRACT_ADDRESS
+        "contract_address": contract.address
     }
 
 
@@ -184,6 +205,7 @@ def battery_count():
 def get_battery(battery_id: str):
 
     try:
+
         identifier = Web3.to_bytes(
             hexstr=battery_id
         )
@@ -192,16 +214,19 @@ def get_battery(battery_id: str):
             raise ValueError("Invalid battery ID")
 
     except (ValueError, TypeError):
+
         raise HTTPException(
             400, "Invalid battery ID"
         )
 
     if not w3.is_connected():
+
         raise HTTPException(
             503, "Blockchain unavailable"
         )
 
     try:
+
         battery = contract.functions.getBattery(
             identifier
         ).call()
@@ -209,6 +234,7 @@ def get_battery(battery_id: str):
     except Exception as exc:
 
         if "Battery not found" in str(exc):
+
             raise HTTPException(
                 404, "Battery not found"
             )
@@ -217,8 +243,14 @@ def get_battery(battery_id: str):
             502, "Blockchain query failed"
         )
 
+    if not battery[7]:
+
+        raise HTTPException(
+            404, "Battery not found"
+        )
+
     return {
-        "battery_id": battery_id,
+        "battery_id": Web3.to_hex(identifier),
         "serial_number": battery[0],
         "manufacturer": battery[1],
         "chemistry": battery[2],
@@ -241,6 +273,7 @@ def verify_battery(
 ):
 
     try:
+
         identifier = Web3.to_bytes(
             hexstr=battery_id
         )
@@ -256,22 +289,26 @@ def verify_battery(
             raise ValueError("Invalid hash")
 
     except (ValueError, TypeError):
+
         raise HTTPException(
             400, "Invalid ID or hash"
         )
 
     if not w3.is_connected():
+
         raise HTTPException(
             503, "Blockchain unavailable"
         )
 
     try:
+
         verified = contract.functions.verifyBattery(
             identifier,
             hash_bytes
         ).call()
 
     except Exception:
+
         raise HTTPException(
             502, "Blockchain verification failed"
         )
@@ -293,16 +330,19 @@ def verify_battery(
 def register_battery(data: BatteryRegistration):
 
     if not w3.is_connected():
+
         raise HTTPException(
             503, "Blockchain unavailable"
         )
 
     if w3.eth.chain_id != 31337:
+
         raise HTTPException(
             403, "Local testing only"
         )
 
     try:
+
         hash_bytes = Web3.to_bytes(
             hexstr=data.data_hash
         )
@@ -314,11 +354,13 @@ def register_battery(data: BatteryRegistration):
             raise ValueError("Empty hash")
 
     except (ValueError, TypeError):
+
         raise HTTPException(
             400, "Invalid data hash"
         )
 
     try:
+
         sender = w3.eth.accounts[0]
 
         tx_hash = contract.functions.registerBattery(
@@ -338,6 +380,7 @@ def register_battery(data: BatteryRegistration):
         )
 
         if receipt.status != 1:
+
             raise HTTPException(
                 400, "Transaction failed"
             )
@@ -348,6 +391,7 @@ def register_battery(data: BatteryRegistration):
         )
 
         if not events:
+
             raise HTTPException(
                 502, "Registration event not found"
             )
@@ -363,9 +407,11 @@ def register_battery(data: BatteryRegistration):
         }
 
     except HTTPException:
+
         raise
 
     except Exception:
+
         raise HTTPException(
             400, "Battery registration failed"
         )
@@ -379,15 +425,21 @@ def register_battery(data: BatteryRegistration):
 def database_status():
 
     if engine is None:
+
         raise HTTPException(
             503, "Database not configured"
         )
 
     try:
+
         with engine.connect() as connection:
-            connection.execute(text("SELECT 1"))
+
+            connection.execute(
+                text("SELECT 1")
+            )
 
     except SQLAlchemyError:
+
         raise HTTPException(
             503, "Database unavailable"
         )
@@ -407,11 +459,13 @@ def database_status():
 def database_batteries():
 
     if SessionLocal is None:
+
         raise HTTPException(
             503, "Database not configured"
         )
 
     try:
+
         with SessionLocal() as db:
 
             batteries = db.query(Battery).all()
@@ -434,26 +488,136 @@ def database_batteries():
             ]
 
     except SQLAlchemyError:
+
         raise HTTPException(
             503, "Database query failed"
         )
 
-    from .ipfs_routes import router as ipfs_router
+
+# ==========================================
+# IPFS AND COMPLIANCE ROUTERS
+# ==========================================
 
 from .ipfs_routes import router as ipfs_router
-app.include_router(ipfs_router)
-from fastapi.middleware.cors import CORSMiddleware
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000", "https://battery-passport-platform.vercel.app"
-    ],
-    allow_methods=["GET", "POST"],
-    allow_headers=["*"]
-)
-
+from .ipfs_routes import fetch_ipfs
 from .compliance_routes import router as compliance_router
 
+app.include_router(ipfs_router)
 app.include_router(compliance_router)
+
+
+# ==========================================
+# AUTOMATIC BLOCKCHAIN-IPFS VERIFICATION
+# ==========================================
+
+@app.post("/batteries/{battery_id}/verify-metadata")
+def verify_battery_metadata(battery_id: str):
+
+    battery = get_battery(battery_id)
+
+    battery_id = battery["battery_id"]
+
+    uri = battery["metadata_uri"]
+
+    expected_hash = battery["data_hash"].lower()
+
+    # Validate IPFS URI
+
+    if not re.fullmatch(
+        r"ipfs://(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{20,120})",
+        uri
+    ):
+
+        raise HTTPException(
+            422, "Invalid IPFS metadata URI"
+        )
+
+    # Download IPFS metadata
+
+    cid = uri.removeprefix("ipfs://")
+
+    response = fetch_ipfs(cid)
+
+    # Calculate SHA-256 hash
+
+    actual_hash = (
+        "0x" + hashlib.sha256(
+            response.content
+        ).hexdigest()
+    )
+
+    # Compare with blockchain hash
+
+    verified = compare_digest(
+        actual_hash,
+        expected_hash
+    )
+
+    # Validate database connection
+
+    if SessionLocal is None:
+
+        raise HTTPException(
+            503, "Database not configured"
+        )
+
+    try:
+
+        chain_id = w3.eth.chain_id
+
+    except Exception:
+
+        raise HTTPException(
+            503, "Blockchain unavailable"
+        )
+
+    # Update Neon PostgreSQL verification status
+
+    try:
+
+        with SessionLocal() as db:
+
+            updated = db.query(Battery).filter(
+
+                Battery.battery_id == battery_id,
+
+                Battery.contract_address == contract.address,
+
+                Battery.chain_id == chain_id,
+
+                Battery.data_hash == expected_hash,
+
+                Battery.metadata_uri == uri
+
+            ).update(
+                {"verified": verified},
+                synchronize_session=False
+            )
+
+            if updated != 1:
+
+                db.rollback()
+
+                raise HTTPException(
+                    409,
+                    "Exactly one matching indexed battery required"
+                )
+
+            db.commit()
+
+    except SQLAlchemyError:
+
+        raise HTTPException(
+            503, "Database update failed"
+        )
+
+    # Return verification result
+
+    return {
+        "battery_id": battery_id,
+        "cid": cid,
+        "expected_hash": expected_hash,
+        "actual_hash": actual_hash,
+        "verified": verified,
+        "database_updated": True
+    }
