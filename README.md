@@ -2,6 +2,10 @@
 
 [![Battery Passport Platform — open live dashboard](docs/dashboard-cover.svg)](https://battery-passport-platform.vercel.app)
 
+## Interactive 24-page Showcase
+
+[![Interactive 24-page Showcase — open presentation](docs/showcase-cover.svg)](https://battery-passport-platform.vercel.app/showcase)
+
 [Open the 24-page interactive showcase](https://battery-passport-platform.vercel.app/showcase)
 
 Developed by Tamás Németh.
