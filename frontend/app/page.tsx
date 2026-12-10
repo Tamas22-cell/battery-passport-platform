@@ -139,7 +139,7 @@ export default function Home() {
                   className="border-b border-slate-800"
                 >
                   <td className="p-3 text-blue-400">
-                    {battery.serial_number}
+                    <a href={`/battery/${battery.battery_id}`} className="hover:underline">{battery.serial_number}</a>
                   </td>
 
                   <td className="p-3">
