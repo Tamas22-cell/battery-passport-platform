@@ -15,6 +15,8 @@ IPFS metadata storage and cryptographic verification.
 ## Live Demonstration
 
 - Dashboard: https://battery-passport-platform.vercel.app
+- Interactive 24-page showcase: https://battery-passport-platform.vercel.app/showcase
+- [Architecture documentation](docs/ARCHITECTURE.md)
 - API Documentation: https://battery-passport-platform-lpu4.onrender.com/docs
 - GitHub: https://github.com/Tamas22-cell/battery-passport-platform
 
