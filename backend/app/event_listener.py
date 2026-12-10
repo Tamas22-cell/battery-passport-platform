@@ -2,11 +2,17 @@ import os
 import time
 import logging
 
-from .main import w3, contract
+from fastapi import HTTPException
+
+from .main import w3, contract, verify_battery_metadata
 from .sync import sync_battery
 from .database import SessionLocal
 from .models import SyncCheckpoint
 
+
+# ==========================================
+# LISTENER CONFIGURATION
+# ==========================================
 
 logging.basicConfig(
     level=logging.INFO,
@@ -73,7 +79,65 @@ def save_checkpoint(block_number):
 
         db.commit()
 
-    logger.info("Checkpoint saved: %s", block_number)
+    logger.info(
+        "Checkpoint saved: %s",
+        block_number
+    )
+
+
+# ==========================================
+# AUTOMATIC METADATA VERIFICATION
+# ==========================================
+
+def verify_metadata(battery_id):
+
+    try:
+
+        result = verify_battery_metadata(battery_id)
+
+        if not result.get("database_updated"):
+            raise RuntimeError(
+                "Verification status not persisted"
+            )
+
+        if result["verified"]:
+
+            logger.info(
+                "Battery VERIFIED: %s",
+                battery_id
+            )
+
+        else:
+
+            logger.warning(
+                "Battery hash mismatch: %s",
+                battery_id
+            )
+
+        return result
+
+    except HTTPException as exc:
+
+        if exc.status_code == 422:
+
+            logger.warning(
+                "Invalid IPFS metadata: %s",
+                battery_id
+            )
+
+            return {
+                "battery_id": battery_id,
+                "verified": False,
+                "reason": str(exc.detail)
+            }
+
+        logger.error(
+            "Verification failed: %s | %s",
+            battery_id,
+            exc.detail
+        )
+
+        raise
 
 
 # ==========================================
@@ -93,9 +157,28 @@ def process_events(from_block, to_block):
             event["args"]["batteryId"]
         )
 
+        logger.info(
+            "Battery registration detected: %s",
+            battery_id
+        )
+
+        # Synchronize blockchain data
+
         result = sync_battery(battery_id)
 
-        logger.info("Battery sync: %s", result)
+        logger.info(
+            "Battery sync: %s",
+            result
+        )
+
+        # Verify IPFS metadata automatically
+
+        verification = verify_metadata(battery_id)
+
+        logger.info(
+            "Metadata verification: %s",
+            verification
+        )
 
 
 # ==========================================
@@ -113,6 +196,8 @@ def start_listener():
     start_block = load_checkpoint()
 
     logger.info("Battery event listener started")
+    logger.info("Chain ID: %s", w3.eth.chain_id)
+    logger.info("Contract: %s", contract.address)
     logger.info("Starting block: %s", start_block)
 
     while True:
@@ -143,15 +228,26 @@ def start_listener():
                 start_block = end_block + 1
 
         except Exception:
-            logger.exception("Synchronization error")
+
+            logger.exception(
+                "Synchronization error - retry scheduled"
+            )
 
         time.sleep(POLL_INTERVAL)
 
 
+# ==========================================
+# MAIN ENTRY POINT
+# ==========================================
+
 if __name__ == "__main__":
 
     try:
+
         start_listener()
 
     except KeyboardInterrupt:
-        logger.info("Battery event listener stopped")
+
+        logger.info(
+            "Battery event listener stopped"
+        )
