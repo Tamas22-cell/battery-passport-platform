@@ -468,7 +468,10 @@ def database_batteries():
 
         with SessionLocal() as db:
 
-            batteries = db.query(Battery).all()
+            batteries = db.query(Battery).filter(
+                Battery.contract_address == contract.address,
+                Battery.chain_id == w3.eth.chain_id
+            ).all()
 
             return [
                 {
