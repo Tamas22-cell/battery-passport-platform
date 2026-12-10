@@ -1,6 +1,7 @@
 import os
 import time
 import logging
+import argparse
 
 from fastapi import HTTPException
 
@@ -162,16 +163,12 @@ def process_events(from_block, to_block):
             battery_id
         )
 
-        # Synchronize blockchain data
-
         result = sync_battery(battery_id)
 
         logger.info(
             "Battery sync: %s",
             result
         )
-
-        # Verify IPFS metadata automatically
 
         verification = verify_metadata(battery_id)
 
@@ -182,10 +179,48 @@ def process_events(from_block, to_block):
 
 
 # ==========================================
+# SINGLE SYNC CYCLE
+# ==========================================
+
+def sync_cycle(start_block):
+
+    latest_block = (
+        w3.eth.block_number - CONFIRMATIONS
+    )
+
+    if start_block > latest_block:
+
+        logger.info("No new confirmed blocks")
+
+        return start_block
+
+    while start_block <= latest_block:
+
+        end_block = min(
+            start_block + BLOCK_BATCH_SIZE - 1,
+            latest_block
+        )
+
+        process_events(start_block, end_block)
+
+        save_checkpoint(end_block)
+
+        logger.info(
+            "Processed blocks %s - %s",
+            start_block,
+            end_block
+        )
+
+        start_block = end_block + 1
+
+    return start_block
+
+
+# ==========================================
 # START EVENT LISTENER
 # ==========================================
 
-def start_listener():
+def start_listener(once=False):
 
     if not w3.is_connected():
         raise RuntimeError("Blockchain unavailable")
@@ -200,32 +235,21 @@ def start_listener():
     logger.info("Contract: %s", contract.address)
     logger.info("Starting block: %s", start_block)
 
+    if once:
+
+        logger.info("Single-run mode enabled")
+
+        sync_cycle(start_block)
+
+        logger.info("Synchronization completed successfully")
+
+        return
+
     while True:
 
         try:
 
-            latest_block = (
-                w3.eth.block_number - CONFIRMATIONS
-            )
-
-            if start_block <= latest_block:
-
-                end_block = min(
-                    start_block + BLOCK_BATCH_SIZE - 1,
-                    latest_block
-                )
-
-                process_events(start_block, end_block)
-
-                save_checkpoint(end_block)
-
-                logger.info(
-                    "Processed blocks %s - %s",
-                    start_block,
-                    end_block
-                )
-
-                start_block = end_block + 1
+            start_block = sync_cycle(start_block)
 
         except Exception:
 
@@ -242,9 +266,19 @@ def start_listener():
 
 if __name__ == "__main__":
 
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument(
+        "--once",
+        action="store_true",
+        help="Run synchronization once and exit"
+    )
+
+    args = parser.parse_args()
+
     try:
 
-        start_listener()
+        start_listener(once=args.once)
 
     except KeyboardInterrupt:
 

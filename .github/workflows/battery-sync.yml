@@ -1,0 +1,43 @@
+name: Battery Passport Blockchain Sync
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: battery-blockchain-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    env:
+      RPC_URL: https://ethereum-sepolia-rpc.publicnode.com
+      CONTRACT_ADDRESS: "0x2ae40E226Ce85A96543e4d7FbC81b36189aAA61A"
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      BATTERY_API_KEY: ${{ secrets.BATTERY_API_KEY }}
+      PINATA_JWT: ${{ secrets.PINATA_JWT }}
+      SYNC_START_BLOCK: "12308406"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Synchronize blockchain
+        run: python -m backend.app.event_listener --once
