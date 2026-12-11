@@ -624,3 +624,6 @@ def verify_battery_metadata(battery_id: str):
         "verified": verified,
         "database_updated": True
     }
+from .eu_compliance_routes import router as eu_compliance_router
+
+app.include_router(eu_compliance_router)
