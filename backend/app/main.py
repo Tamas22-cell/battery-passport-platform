@@ -627,3 +627,6 @@ def verify_battery_metadata(battery_id: str):
 from .eu_compliance_routes import router as eu_compliance_router
 
 app.include_router(eu_compliance_router)
+from .battery_health_routes import router as battery_health_router
+
+app.include_router(battery_health_router)
