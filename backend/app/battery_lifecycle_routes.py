@@ -115,3 +115,29 @@ def create_event(
         raise HTTPException(500, "Event storage failed")
 
     return serialize_event(event)
+
+
+# Public passport projection: no actor, location, description or write access.
+public_router = APIRouter(prefix="/public/battery-lifecycle", tags=["Public Battery Lifecycle"])
+
+@public_router.get("/{battery_id}")
+def public_lifecycle(battery_id: str, db: Session = Depends(get_db)):
+    result = get_lifecycle(battery_id, db)
+    return {
+        "battery_id": result["battery_id"],
+        "current_stage": result["current_stage"],
+        "allowed_transitions": [],
+        "event_count": result["event_count"],
+        "events": [
+            {
+                "id": event["id"],
+                "stage": event["stage"],
+                "created_at": event["created_at"],
+                "transaction_hash": event["transaction_hash"],
+                "description": "",
+                "location": "",
+                "actor": ""
+            }
+            for event in result["events"]
+        ]
+    }
