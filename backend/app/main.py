@@ -659,3 +659,6 @@ from .supply_chain_routes import admin_router as supply_chain_admin_router
 
 app.include_router(supply_chain_public_router)
 app.include_router(supply_chain_admin_router, dependencies=[Depends(require_api_key)])
+
+from .carbon_routes import router as carbon_router
+app.include_router(carbon_router)
