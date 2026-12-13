@@ -112,7 +112,28 @@ export default function Home() {
 
       </section>
 
-      <section className="bg-slate-900 rounded-xl border border-slate-800 p-6">
+      <nav aria-label="Platform modules" className="mb-10">
+        <h2 className="text-2xl font-bold mb-4">Platform Modules</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[
+            { title: "Blockchain Battery Passport", href: "#battery-registry", description: "Digital identity, registry and blockchain verification" },
+            { title: "EU Compliance", href: "/eu-compliance", description: "Battery passport regulatory assessment" },
+            { title: "Battery Health Analytics", href: "/battery-health", description: "State of health, charge and degradation" },
+            { title: "Remaining Useful Life", href: "/battery-rul", description: "Battery lifetime estimation" },
+            { title: "Lifecycle Management", href: "/battery-lifecycle", description: "Lifecycle stages and event history" },
+            { title: "Supply Chain Traceability", href: "/supply-chain", description: "Material origin and supply chain evidence" },
+          ].map((module) => (
+            <a key={module.href} href={module.href}
+              className="block rounded-xl border border-slate-800 bg-slate-900 p-5 transition-colors hover:border-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400">
+              <h3 className="font-semibold text-emerald-400">{module.title}</h3>
+              <p className="mt-2 text-sm text-slate-400">{module.description}</p>
+              <span className="mt-4 inline-block text-sm text-blue-400">Open module →</span>
+            </a>
+          ))}
+        </div>
+      </nav>
+
+      <section id="battery-registry" className="bg-slate-900 rounded-xl border border-slate-800 p-6">
 
         <h2 className="text-2xl font-bold mb-6">
           Battery Registry
