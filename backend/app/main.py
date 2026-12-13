@@ -630,3 +630,7 @@ app.include_router(eu_compliance_router)
 from .battery_health_routes import router as battery_health_router
 
 app.include_router(battery_health_router)
+
+from .battery_rul_routes import router as battery_rul_router
+
+app.include_router(battery_rul_router)
