@@ -36,7 +36,16 @@ CONTRACT_ADDRESS = os.getenv(
     "0x5FbDB2315678afecb367f032d93F642f64180aa3"
 )
 
-API_KEY = os.getenv("BATTERY_API_KEY", "")
+def normalize_api_key(value: str) -> str:
+    value = value.strip()
+    if value.startswith("BATTERY_API_KEY="):
+        value = value.split("=", 1)[1].strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        value = value[1:-1].strip()
+    return value
+
+
+API_KEY = normalize_api_key(os.getenv("BATTERY_API_KEY", ""))
 
 
 # ==========================================
@@ -109,7 +118,7 @@ def require_api_key(
         )
 
     if not api_key or not compare_digest(
-        api_key.encode("utf-8"),
+        normalize_api_key(api_key).encode("utf-8"),
         API_KEY.encode("utf-8")
     ):
         raise HTTPException(
