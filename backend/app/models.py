@@ -93,3 +93,34 @@ class SyncCheckpoint(Base):
         server_default=func.now(),
         onupdate=func.now()
     )
+from sqlalchemy import ForeignKey
+
+
+class BatteryLifecycleEvent(Base):
+
+    __tablename__ = "battery_lifecycle_events"
+
+    id = Column(Integer, primary_key=True)
+
+    battery_id = Column(
+        String(66),
+        ForeignKey("batteries.battery_id"),
+        nullable=False,
+        index=True
+    )
+
+    stage = Column(String(50), nullable=False)
+
+    description = Column(String(1000))
+
+    location = Column(String(200))
+
+    actor = Column(String(200))
+
+    transaction_hash = Column(String(66))
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )

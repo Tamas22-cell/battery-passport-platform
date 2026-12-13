@@ -634,3 +634,10 @@ app.include_router(battery_health_router)
 from .battery_rul_routes import router as battery_rul_router
 
 app.include_router(battery_rul_router)
+
+from .battery_lifecycle_routes import router as battery_lifecycle_router
+
+app.include_router(
+    battery_lifecycle_router,
+    dependencies=[Depends(require_api_key)]
+)
