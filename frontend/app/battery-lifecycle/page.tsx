@@ -1,10 +1,8 @@
 ﻿"use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-const API = (
-  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000"
-).replace(/\/$/, "");
+const API = "/api/lifecycle-session";
 
 const STAGES = [
   "MANUFACTURED",
@@ -36,6 +34,9 @@ type Lifecycle = {
 
 export default function BatteryLifecyclePage() {
   const [batteryId, setBatteryId] = useState("");
+  const [batteries, setBatteries] = useState<{battery_id: string; serial_number: string | null; manufacturer: string | null}[]>([]);
+  const [signedIn, setSignedIn] = useState(false);
+  const [checking, setChecking] = useState(true);
   const [apiKey, setApiKey] = useState("");
   const [data, setData] = useState<Lifecycle | null>(null);
   const [stage, setStage] = useState("");
@@ -45,20 +46,59 @@ export default function BatteryLifecyclePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  async function listBatteries() {
+    const response = await fetch(API, { cache: "no-store" });
+    if (response.status === 401) { setSignedIn(false); return; }
+    if (!response.ok) throw new Error("Battery list unavailable: " + response.status);
+    const list = await response.json();
+    if (!Array.isArray(list)) throw new Error("Invalid battery list");
+    setBatteries(list);
+    setBatteryId(previous => list.some(b => b.battery_id === previous) ? previous : (list[0]?.battery_id || ""));
+    setSignedIn(true);
+  }
+
+  useEffect(() => {
+    void listBatteries().catch(e => setError(e.message)).finally(() => setChecking(false));
+  }, []);
+
+  async function signIn() {
+    setLoading(true);
+    setError("");
+    try {
+      const r = await fetch(API, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "login", key: apiKey })
+      });
+      if (!r.ok) throw new Error(r.status === 401 ? "Invalid Render API key" : "Login failed: " + r.status);
+      setApiKey("");
+      await listBatteries();
+    } catch (e) { setError(e instanceof Error ? e.message : "Login failed"); }
+    finally { setLoading(false); }
+  }
+
+  async function signOut() {
+    setLoading(true);
+    try {
+      const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({action: "logout"}) });
+      if (!r.ok) throw new Error("Sign out failed");
+      setSignedIn(false); setData(null); setBatteries([]); setBatteryId(""); setApiKey(""); setError("");
+    } catch (e) { setError(e instanceof Error ? e.message : "Sign out failed"); }
+    finally { setLoading(false); }
+  }
+
   async function loadLifecycle() {
     setLoading(true);
     setError("");
     setData(null);
 
     try {
-      if (!batteryId.trim() || !apiKey.trim()) {
-        throw new Error("Battery ID and API key required");
+      if (!batteryId.trim() || !signedIn) {
+        throw new Error("Select a battery and sign in first");
       }
 
       const response = await fetch(
-        `${API}/battery-lifecycle/${encodeURIComponent(batteryId.trim())}`,
+        `${API}?id=${encodeURIComponent(batteryId.trim())}`,
         {
-          headers: { "X-API-Key": apiKey },
           cache: "no-store"
         }
       );
@@ -79,25 +119,22 @@ export default function BatteryLifecyclePage() {
   }
 
   async function addEvent() {
-    if (!data || !stage || !apiKey.trim()) return;
+    if (!data || !stage || !signedIn) return;
 
     setLoading(true);
     setError("");
 
     try {
       const response = await fetch(
-        `${API}/battery-lifecycle/${encodeURIComponent(data.battery_id)}/events`,
+        API,
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
-            "X-API-Key": apiKey
+            "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            stage,
-            description,
-            location,
-            actor
+            action: "event", id: data.battery_id,
+            event: { stage, description, location, actor }
           })
         }
       );
@@ -168,40 +205,37 @@ export default function BatteryLifecyclePage() {
       <section style={{ ...panel, margin: "24px 0" }}>
         <h2>Secure Battery Lookup</h2>
 
-        <label>
-          Battery ID
-          <input style={field}
-            value={batteryId}
-            disabled={loading}
-            onChange={e => {
-              setBatteryId(e.target.value);
-              setData(null);
-            }}
-            placeholder="0x..."
-          />
-        </label>
-
-        <label>
-          API Key
-          <input style={field}
-            type="password"
-            autoComplete="off"
-            disabled={loading}
-            value={apiKey}
-            onChange={e => {
-              setApiKey(e.target.value);
-              setData(null);
-            }}
-          />
-        </label>
-
-        <div style={{ marginTop: 20 }}>
-          <button style={button}
-            disabled={loading}
-            onClick={loadLifecycle}>
-            {loading ? "Loading..." : "Load Lifecycle"}
-          </button>
-        </div>
+        {checking ? <p>Checking session...</p> : signedIn ? (
+          <>
+            <label>
+              Select Battery
+              <select style={field} value={batteryId} disabled={loading}
+                onChange={e => { setBatteryId(e.target.value); setData(null); }}>
+                {batteries.length === 0 && <option value="">No batteries found</option>}
+                {batteries.map(b => <option key={b.battery_id} value={b.battery_id}>
+                  {b.serial_number || b.battery_id} — {b.manufacturer || "Unknown manufacturer"}
+                </option>)}
+              </select>
+            </label>
+            <div style={{ marginTop: 20, display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <button style={button} disabled={loading || !batteryId} onClick={loadLifecycle}>
+                {loading ? "Loading..." : "Load Lifecycle"}
+              </button>
+              <button style={button} disabled={loading} onClick={signOut}>Sign out</button>
+            </div>
+          </>
+        ) : (
+          <form onSubmit={e => { e.preventDefault(); void signIn(); }}>
+            <label>
+              Render API Key (once per session)
+              <input style={field} type="password" autoComplete="current-password"
+                disabled={loading} value={apiKey} onChange={e => setApiKey(e.target.value)} />
+            </label>
+            <button style={{ ...button, marginTop: 20 }} disabled={loading || !apiKey.trim()}>
+              {loading ? "Signing in..." : "Sign in"}
+            </button>
+          </form>
+        )}
 
         {error && <p style={{ color: "#f87171" }}>{error}</p>}
       </section>
