@@ -671,3 +671,6 @@ app.include_router(maintenance_router)
 
 from .risk_routes import router as risk_router
 app.include_router(risk_router)
+
+from .digital_twin_routes import router as digital_twin_router
+app.include_router(digital_twin_router)
