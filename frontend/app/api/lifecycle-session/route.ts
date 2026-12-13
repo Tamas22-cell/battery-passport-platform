@@ -21,16 +21,16 @@ function options(req: NextRequest) {
 }
 export async function GET(req: NextRequest) {
   const key = req.cookies.get(COOKIE)?.value;
-  if (!key) return reply({ detail: "Sign in required" }, 401);
   try {
     const id = req.nextUrl.searchParams.get("id");
     if (id !== null) {
       if (!ID.test(id)) return reply({ detail: "Invalid battery ID" }, 400);
-      return await upstream("/battery-lifecycle/" + id, key);
+      return await upstream((key ? "/battery-lifecycle/" : "/public/battery-lifecycle/") + id, key || "");
     }
-    const check = await upstream("/battery-lifecycle/status", key);
-    if (!check.ok) return check;
-    return await upstream("/database/batteries", key);
+    const list = await upstream("/database/batteries", key || "");
+    if (!list.ok) return list;
+    const rows = await list.json();
+    return reply({ authenticated: !!key, batteries: rows.map((b: { battery_id: string; serial_number: string; manufacturer: string }) => ({ battery_id: b.battery_id, serial_number: b.serial_number, manufacturer: b.manufacturer })) });
   } catch { return reply({ detail: "Backend unavailable" }, 502); }
 }
 export async function POST(req: NextRequest) {
