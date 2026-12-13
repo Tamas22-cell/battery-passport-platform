@@ -668,3 +668,6 @@ app.include_router(recycling_router)
 
 from .maintenance_routes import router as maintenance_router
 app.include_router(maintenance_router)
+
+from .risk_routes import router as risk_router
+app.include_router(risk_router)
