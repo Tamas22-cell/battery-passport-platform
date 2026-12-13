@@ -665,3 +665,6 @@ app.include_router(carbon_router)
 
 from .recycling_routes import router as recycling_router
 app.include_router(recycling_router)
+
+from .maintenance_routes import router as maintenance_router
+app.include_router(maintenance_router)
