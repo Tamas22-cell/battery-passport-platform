@@ -37,6 +37,7 @@ export default function BatteryLifecyclePage() {
   const [batteries, setBatteries] = useState<{battery_id: string; serial_number: string | null; manufacturer: string | null}[]>([]);
   const [signedIn, setSignedIn] = useState(false);
   const [checking, setChecking] = useState(true);
+  const [adminOpen, setAdminOpen] = useState(false);
   const [apiKey, setApiKey] = useState("");
   const [data, setData] = useState<Lifecycle | null>(null);
   const [stage, setStage] = useState("");
@@ -50,11 +51,12 @@ export default function BatteryLifecyclePage() {
     const response = await fetch(API, { cache: "no-store" });
     if (response.status === 401) { setSignedIn(false); return; }
     if (!response.ok) throw new Error("Battery list unavailable: " + response.status);
-    const list = await response.json();
+    const result = await response.json();
+    const list = result.batteries as typeof batteries;
     if (!Array.isArray(list)) throw new Error("Invalid battery list");
     setBatteries(list);
     setBatteryId(previous => list.some(b => b.battery_id === previous) ? previous : (list[0]?.battery_id || ""));
-    setSignedIn(true);
+    setSignedIn(result.authenticated === true);
   }
 
   useEffect(() => {
@@ -92,8 +94,8 @@ export default function BatteryLifecyclePage() {
     setData(null);
 
     try {
-      if (!batteryId.trim() || !signedIn) {
-        throw new Error("Select a battery and sign in first");
+      if (!batteryId.trim()) {
+        throw new Error("Select a battery first");
       }
 
       const response = await fetch(
@@ -205,7 +207,7 @@ export default function BatteryLifecyclePage() {
       <section style={{ ...panel, margin: "24px 0" }}>
         <h2>Secure Battery Lookup</h2>
 
-        {checking ? <p>Checking session...</p> : signedIn ? (
+        {checking ? <p>Loading batteries...</p> : (
           <>
             <label>
               Select Battery
@@ -221,13 +223,14 @@ export default function BatteryLifecyclePage() {
               <button style={button} disabled={loading || !batteryId} onClick={loadLifecycle}>
                 {loading ? "Loading..." : "Load Lifecycle"}
               </button>
-              <button style={button} disabled={loading} onClick={signOut}>Sign out</button>
+              {signedIn ? <button style={button} disabled={loading} onClick={async () => { await signOut(); await listBatteries(); }}>Sign out</button> : <button style={button} onClick={() => setAdminOpen(!adminOpen)}>Admin sign in</button>}
             </div>
           </>
-        ) : (
+        )}
+        {!signedIn && adminOpen && (
           <form onSubmit={e => { e.preventDefault(); void signIn(); }}>
             <label>
-              Render API Key (once per session)
+              Administrator API Key
               <input style={field} type="password" autoComplete="current-password"
                 disabled={loading} value={apiKey} onChange={e => setApiKey(e.target.value)} />
             </label>
@@ -322,7 +325,7 @@ export default function BatteryLifecyclePage() {
             ))}
           </section>
 
-          {data.allowed_transitions.length > 0 && (
+          {signedIn && data.allowed_transitions.length > 0 && (
             <section style={{ ...panel, marginTop: 24 }}>
               <h2>Register Lifecycle Event</h2>
 
