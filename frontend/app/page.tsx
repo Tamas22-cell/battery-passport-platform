@@ -114,7 +114,7 @@ export default function Home() {
 
       <section className="mb-10" aria-label="Platform modules">
         <h2 className="text-2xl font-bold mb-2">Integrated Battery Intelligence</h2>
-        <p className="text-slate-400 mb-5">Eleven connected modules — one Battery Passport Platform</p>
+        <p className="text-slate-400 mb-5">Twelve connected modules — one Battery Passport Platform</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
           {[
             {number:"01",title:"Blockchain Battery Passport",description:"Digital identity, Ethereum, IPFS and battery registry",href:"#battery-registry",color:"#34d399"},
@@ -128,6 +128,7 @@ export default function Home() {
             {number:"09",title:"Predictive Maintenance",description:"Explainable telemetry screening and review priority",href:"/predictive-maintenance",color:"#f59e0b"},
             {number:"10",title:"Battery Risk Intelligence",description:"Technical, provenance, compliance and data evidence screening",href:"/battery-risk",color:"#fb7185"},
             {number:"11",title:"Battery Digital Twin",description:"Energy and thermal time-series simulation",href:"/digital-twin",color:"#818cf8"},
+            {number:"12",title:"Battery Agent",description:"Integrated analytical engines and explainable findings",href:"/battery-agent",color:"#c084fc"},
           ].map(module => (
             <a key={module.number} href={module.href} className="block rounded-xl border border-slate-700 bg-slate-900 p-6 transition hover:border-sky-400 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400">
               <span className="text-sm font-bold tracking-widest" style={{color:module.color}}>MODULE {module.number}</span>
