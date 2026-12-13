@@ -662,3 +662,6 @@ app.include_router(supply_chain_admin_router, dependencies=[Depends(require_api_
 
 from .carbon_routes import router as carbon_router
 app.include_router(carbon_router)
+
+from .recycling_routes import router as recycling_router
+app.include_router(recycling_router)
