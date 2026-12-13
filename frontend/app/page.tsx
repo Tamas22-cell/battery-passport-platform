@@ -112,7 +112,29 @@ export default function Home() {
 
       </section>
 
-      <section className="bg-slate-900 rounded-xl border border-slate-800 p-6">
+      <section className="mb-10" aria-label="Platform modules">
+        <h2 className="text-2xl font-bold mb-2">Integrated Battery Intelligence</h2>
+        <p className="text-slate-400 mb-5">Six connected modules — one Battery Passport Platform</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+          {[
+            {number:"01",title:"Blockchain Battery Passport",description:"Digital identity, Ethereum, IPFS and battery registry",href:"#battery-registry",color:"#34d399"},
+            {number:"02",title:"EU Compliance",description:"EU battery regulation and passport requirements",href:"/eu-compliance",color:"#60a5fa"},
+            {number:"03",title:"Battery Health Analytics",description:"State of health, charge and degradation",href:"/battery-health",color:"#22d3ee"},
+            {number:"04",title:"Remaining Useful Life",description:"Battery lifetime estimation and RUL analytics",href:"/battery-rul",color:"#a78bfa"},
+            {number:"05",title:"Lifecycle Management",description:"Manufacturing to recycling event history",href:"/battery-lifecycle",color:"#fbbf24"},
+            {number:"06",title:"Supply Chain Traceability",description:"Material provenance and origin disclosure",href:"/supply-chain",color:"#2dd4bf"},
+          ].map(module => (
+            <a key={module.number} href={module.href} className="block rounded-xl border border-slate-700 bg-slate-900 p-6 transition hover:border-sky-400 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400">
+              <span className="text-sm font-bold tracking-widest" style={{color:module.color}}>MODULE {module.number}</span>
+              <h3 className="text-xl font-semibold mt-3">{module.title}</h3>
+              <p className="text-sm text-slate-400 mt-2">{module.description}</p>
+              <p className="text-sm font-semibold mt-5" style={{color:module.color}}>Open module →</p>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section id="battery-registry" className="bg-slate-900 rounded-xl border border-slate-800 p-6 scroll-mt-6">
 
         <h2 className="text-2xl font-bold mb-6">
           Battery Registry
