@@ -653,3 +653,9 @@ app.include_router(
 
 from .battery_lifecycle_routes import public_router as public_lifecycle_router
 app.include_router(public_lifecycle_router)
+
+from .supply_chain_routes import public_router as supply_chain_public_router
+from .supply_chain_routes import admin_router as supply_chain_admin_router
+
+app.include_router(supply_chain_public_router)
+app.include_router(supply_chain_admin_router, dependencies=[Depends(require_api_key)])
