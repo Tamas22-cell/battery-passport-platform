@@ -6,11 +6,11 @@ const pages: [string, string, string, string[]][] = [
   [
     "DIGITAL PRODUCT PASSPORT",
     "Battery Passport Platform",
-    "Verifiable battery identity, from blockchain registration to public digital passport.",
+    "An integrated twelve-module demonstration connecting blockchain battery identity, traceability and battery analytics.",
     [
-      "Ethereum Sepolia",
-      "IPFS / Pinata",
-      "Neon PostgreSQL"
+      "12 integrated modules",
+      "Ethereum Sepolia / IPFS",
+      "FastAPI / Next.js / Neon PostgreSQL"
     ]
   ],
   [
@@ -233,12 +233,25 @@ const pages: [string, string, string, string[]][] = [
       "No official EU certification"
     ]
   ],
+  ["23 / INTEGRATION","Twelve modules, one platform","The original digital passport is extended by eleven connected analytical and traceability modules, accessible from one dashboard.",["Shared FastAPI backend","Unified Next.js navigation","PostgreSQL and Ethereum Sepolia"]],
+  ["24 / MODULE 02","EU Compliance","Rule-based assessment of battery category, capacity and market date; distinct from the original metadata integrity checks.",["Category-based assessment","Regulatory requirements mapping","Not legal certification"]],
+  ["25 / MODULE 03","Battery Health Analytics","Capacity-based estimates of state of health, state of charge and degradation.",["Design vs current capacity","Remaining energy","No live BMS telemetry"]],
+  ["26 / MODULE 04","Remaining Useful Life","Linear degradation scenario estimates remaining cycles and time to an end-of-life threshold.",["Current SoH","Degradation per cycle","Unvalidated linear model"]],
+  ["27 / MODULE 05","Lifecycle Management","PostgreSQL-backed history of seven lifecycle stages, from manufacturing to recycling.",["Controlled state transitions","Public read-only history","Protected writes; blockchain anchoring pending"]],
+  ["28 / MODULE 06","Supply Chain Traceability","Records declared material lots, origin countries and evidence references.",["Material provenance","Protected supplier details","Independent verification pending"]],
+  ["29 / MODULE 07","Carbon Footprint Analytics","User-input scenario for material, electricity, transport and end-of-life emissions.",["Demo: 3,900 kg CO₂e","Demo: 52 kg CO₂e/kWh capacity","Not a verified life-cycle assessment"]],
+  ["30 / MODULE 08","Recycling Management","Material recovery and mass balance scenarios quantify modeled recovery without assuming unmodeled mass is waste.",["Demo: 133.40 kg recovered","Demo: 26.68% of 500 kg battery","Not measured recycling efficiency"]],
+  ["31 / MODULE 09","Predictive Maintenance","Explainable rule-based screening uses declared telemetry to prioritize qualified review.",["SoH, temperature, imbalance","Cycles and degradation","Demo: 50/100 · HIGH"]],
+  ["32 / MODULE 10","Battery Risk Intelligence","Evidence-gap screening across technical, supply chain, compliance and data integrity domains.",["Conservative treatment of unknowns","Demo: 55/100 · HIGH","Not failure probability or safety clearance"]],
+  ["33 / MODULE 11","Battery Digital Twin","Lumped energy and thermal scenario model generates state-of-charge and temperature time series.",["Demo: 67.5 kWh usable capacity","Energy and temperature charts","No calibration or live sensor connection"]],
+  ["34 / MODULE 12","Battery Agent","Deterministic read-only orchestration combines maintenance, risk and carbon scenario results.",["Three analytical engines","Explainable findings and review priority","No LLM or trained ML"]],
+  ["35 / VALIDATION","Integrated demonstration","All twelve modules are accessible from the deployed dashboard. Full regression and production validation remain separate tasks.",["Two verified LFP demo passports","Public analytical calculators","Industrial validation and security review pending"]],
   [
-    "23 / ROADMAP",
+    "36 / ROADMAP",
     "From MVP to production",
-    "Extend the data model, operational reliability and regulatory mapping before production use.",
+    "Validate analytical models with measured data, complete operational and security testing, and improve regulatory mapping before production use.",
     [
-      "Lifecycle and sustainability data",
+      "Live BMS data and lifecycle audit anchoring",
       "Dedicated worker / monitoring",
       "Independent audit / regulatory assessment"
     ]
