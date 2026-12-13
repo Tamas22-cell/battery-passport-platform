@@ -124,3 +124,18 @@ class BatteryLifecycleEvent(Base):
         server_default=func.now(),
         nullable=False
     )
+
+
+class BatteryMaterialLot(Base):
+    __tablename__ = "battery_material_lots"
+    __table_args__ = (
+        UniqueConstraint("battery_id", "material", "lot_reference", name="uq_battery_material_lot"),
+    )
+    id = Column(Integer, primary_key=True)
+    battery_id = Column(String(66), ForeignKey("batteries.battery_id"), nullable=False, index=True)
+    material = Column(String(80), nullable=False)
+    lot_reference = Column(String(100), nullable=False)
+    origin_country = Column(String(2), nullable=False)
+    supplier = Column(String(200), nullable=False)
+    evidence_hash = Column(String(66))
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
