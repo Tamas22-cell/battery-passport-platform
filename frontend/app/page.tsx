@@ -117,7 +117,7 @@ export default function Home() {
         <p className="text-slate-400 mb-5">Twelve connected modules — one Battery Passport Platform</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
           {[
-            {number:"01",title:"Blockchain Battery Passport",description:"Digital identity, Ethereum, IPFS and battery registry",href:"#battery-registry",color:"#34d399"},
+            {number:"01",title:"Blockchain Battery Passport",description:"Digital identity, Ethereum, IPFS and battery registry",href:"/blockchain-passport",color:"#34d399"},
             {number:"02",title:"EU Compliance",description:"EU battery regulation and passport requirements",href:"/eu-compliance",color:"#60a5fa"},
             {number:"03",title:"Battery Health Analytics",description:"State of health, charge and degradation",href:"/battery-health",color:"#22d3ee"},
             {number:"04",title:"Remaining Useful Life",description:"Battery lifetime estimation and RUL analytics",href:"/battery-rul",color:"#a78bfa"},
