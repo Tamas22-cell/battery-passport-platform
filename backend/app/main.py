@@ -650,3 +650,6 @@ app.include_router(
     battery_lifecycle_router,
     dependencies=[Depends(require_api_key)]
 )
+
+from .battery_lifecycle_routes import public_router as public_lifecycle_router
+app.include_router(public_lifecycle_router)
