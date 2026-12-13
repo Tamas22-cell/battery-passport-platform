@@ -674,3 +674,6 @@ app.include_router(risk_router)
 
 from .digital_twin_routes import router as digital_twin_router
 app.include_router(digital_twin_router)
+
+from .battery_agent_routes import router as battery_agent_router
+app.include_router(battery_agent_router)
