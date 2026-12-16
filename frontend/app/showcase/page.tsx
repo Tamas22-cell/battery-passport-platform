@@ -6,9 +6,9 @@ const pages: [string, string, string, string[]][] = [
   [
     "DIGITAL PRODUCT PASSPORT",
     "Battery Passport Platform",
-    "An integrated twelve-module demonstration connecting blockchain battery identity, traceability and battery analytics.",
+    "An integrated fifteen-module demonstration connecting blockchain battery identity, traceability and battery analytics.",
     [
-      "12 integrated modules",
+      "15 integrated modules",
       "Ethereum Sepolia / IPFS",
       "FastAPI / Next.js / Neon PostgreSQL"
     ]
@@ -233,7 +233,7 @@ const pages: [string, string, string, string[]][] = [
       "No official EU certification"
     ]
   ],
-  ["23 / INTEGRATION","Twelve modules, one platform","The original digital passport is extended by eleven connected analytical and traceability modules, accessible from one dashboard.",["Shared FastAPI backend","Unified Next.js navigation","PostgreSQL and Ethereum Sepolia"]],
+  ["23 / INTEGRATION","Fifteen modules, one platform","The original digital passport is extended by fourteen connected analytical and traceability modules, accessible from one dashboard.",["Shared FastAPI backend","Unified Next.js navigation","PostgreSQL and Ethereum Sepolia"]],
   ["24 / MODULE 02","EU Compliance","Rule-based assessment of battery category, capacity and market date; distinct from the original metadata integrity checks.",["Category-based assessment","Regulatory requirements mapping","Not legal certification"]],
   ["25 / MODULE 03","Battery Health Analytics","Capacity-based estimates of state of health, state of charge and degradation.",["Design vs current capacity","Remaining energy","No live BMS telemetry"]],
   ["26 / MODULE 04","Remaining Useful Life","Linear degradation scenario estimates remaining cycles and time to an end-of-life threshold.",["Current SoH","Degradation per cycle","Unvalidated linear model"]],
@@ -245,14 +245,18 @@ const pages: [string, string, string, string[]][] = [
   ["32 / MODULE 10","Battery Risk Intelligence","Evidence-gap screening across technical, supply chain, compliance and data integrity domains.",["Conservative treatment of unknowns","Demo: 55/100 · HIGH","Not failure probability or safety clearance"]],
   ["33 / MODULE 11","Battery Digital Twin","Lumped energy and thermal scenario model generates state-of-charge and temperature time series.",["Demo: 67.5 kWh usable capacity","Energy and temperature charts","No calibration or live sensor connection"]],
   ["34 / MODULE 12","Battery Agent","Deterministic read-only orchestration combines maintenance, risk and carbon scenario results.",["Three analytical engines","Explainable findings and review priority","No LLM or trained ML"]],
-  ["35 / VALIDATION","Integrated demonstration","All twelve modules are accessible from the deployed dashboard. Full regression and production validation remain separate tasks.",["Two verified LFP demo passports","Public analytical calculators","Industrial validation and security review pending"]],
+  ["35 / MODULE 13","BMS Telemetry","Simulated 12-cell pack telemetry with persistent PostgreSQL history.",["Voltage, temperature, SOC and SOH","60-second storage; 24-hour retention","No physical BMS connected"]],
+  ["36 / MODULE 14","AI Battery Health Lab","Scikit-learn regression estimates SOH and remaining cycles to 80% SOH using synthetic data.",["1,200 synthetic samples; 300 held out","Demo MAE 0.590 / RMSE 0.744 / R² 0.995","Not validated on physical batteries"]],
+  ["37 / MODULE 15","Quantum Battery Optimization Lab","Four-qubit QAOA statevector simulation selects two charging slots and compares with exact classical enumeration.",["Demo cost 0.850 for both methods","Demo optimality gap 0; feasible probability 69.1%","No quantum advantage claimed"]],
+  ["38 / MONITORING","Orbit infrastructure integration","Separate Orbit service monitors nine Battery endpoints and diagnostic checks, with persistent Neon history.",["API, Ethereum, PostgreSQL and IPFS","Listener, digital twin and maintenance checks","Rule-based incident analysis; not an LLM"]],
+  ["39 / VALIDATION","Integrated demonstration","All fifteen modules are accessible from the deployed dashboard. Full regression and production validation remain separate tasks.",["Two verified LFP demo passports","Public analytical calculators","Industrial validation and security review pending"]],
   [
-    "36 / ROADMAP",
+    "40 / ROADMAP",
     "From MVP to production",
     "Validate analytical models with measured data, complete operational and security testing, and improve regulatory mapping before production use.",
     [
       "Live BMS data and lifecycle audit anchoring",
-      "Dedicated worker / monitoring",
+      "Dedicated worker / production monitoring",
       "Independent audit / regulatory assessment"
     ]
   ]
