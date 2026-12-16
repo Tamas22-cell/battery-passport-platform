@@ -26,7 +26,7 @@ def optimize(data: Scenario):
             qc=QuantumCircuit(4)
             qc.h(range(4))
             for j,c in enumerate(costs):
-                qc.rz(float(gamma*(4*3-c)),j)
+                qc.rz(float(-gamma*c),j)
             for j in range(4):
                 for k in range(j+1,4):
                     qc.rzz(float(4*gamma),j,k)
