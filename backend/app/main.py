@@ -677,3 +677,31 @@ app.include_router(digital_twin_router)
 
 from .battery_agent_routes import router as battery_agent_router
 app.include_router(battery_agent_router)
+
+
+@app.get("/listener/status")
+def listener_status():
+    """Read-only checkpoint progress; not a process heartbeat."""
+    from .models import SyncCheckpoint
+    from datetime import datetime, timezone
+
+    if SessionLocal is None:
+        raise HTTPException(503, "Database not configured")
+    try:
+        chain_id = w3.eth.chain_id
+        confirmed = max(0, w3.eth.block_number - 6)
+        with SessionLocal() as db:
+            checkpoint = db.query(SyncCheckpoint).filter_by(
+                chain_id=chain_id, contract_address=contract.address
+            ).first()
+            if checkpoint is None:
+                return {"status": "waiting", "lag_blocks": None, "last_processed_block": None}
+            last = checkpoint.last_processed_block
+            updated = checkpoint.updated_at
+            age = max(0, (datetime.now(timezone.utc) - updated).total_seconds()) if updated and updated.tzinfo else None
+            lag = max(0, confirmed - last)
+            return {"status": "caught_up" if lag <= 12 else "lagging",
+                    "last_processed_block": last, "confirmed_block": confirmed,
+                    "lag_blocks": lag, "checkpoint_age_seconds": age}
+    except Exception:
+        raise HTTPException(503, "Checkpoint status unavailable")
