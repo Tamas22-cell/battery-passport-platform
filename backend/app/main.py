@@ -714,3 +714,6 @@ install_bms_storage(app)
 
 from .ai_health_routes import router as ai_health_router
 app.include_router(ai_health_router)
+
+from .quantum_battery_routes import router as quantum_battery_router
+app.include_router(quantum_battery_router)
