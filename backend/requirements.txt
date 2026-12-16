@@ -59,3 +59,5 @@ websockets==17.4
 yarl==1.25.1
 
 scikit-learn>=1.6,<2
+
+qiskit>=2,<3
