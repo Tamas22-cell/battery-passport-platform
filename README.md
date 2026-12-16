@@ -2,11 +2,11 @@
 
 [![Battery Passport Platform — open live dashboard](docs/dashboard-cover.svg)](https://battery-passport-platform.vercel.app)
 
-## Interactive 24-page Showcase
+## Interactive 41-page Showcase
 
-[![Interactive 24-page Showcase — open presentation](docs/showcase-cover.svg)](https://battery-passport-platform.vercel.app/showcase)
+[![Interactive 41-page Showcase — open presentation](docs/showcase-cover.svg)](https://battery-passport-platform.vercel.app/showcase)
 
-[Open the 24-page interactive showcase](https://battery-passport-platform.vercel.app/showcase)
+[Open the 41-page interactive showcase](https://battery-passport-platform.vercel.app/showcase)
 
 Developed by Tamás Németh.
 
@@ -23,10 +23,19 @@ IPFS metadata storage and cryptographic verification.
 ## Live Demonstration
 
 - Dashboard: https://battery-passport-platform.vercel.app
-- Interactive 24-page showcase: https://battery-passport-platform.vercel.app/showcase
+- Interactive 41-page showcase: https://battery-passport-platform.vercel.app/showcase
 - [Architecture documentation](docs/ARCHITECTURE.md)
 - API Documentation: https://battery-passport-platform-lpu4.onrender.com/docs
 - GitHub: https://github.com/Tamas22-cell/battery-passport-platform
+
+## Latest integrated modules
+
+- [BMS Telemetry](https://battery-passport-platform.vercel.app/bms-telemetry): simulated cell telemetry and persistent 24-hour PostgreSQL history.
+- [AI Battery Health Lab](https://battery-passport-platform.vercel.app/ai-battery-health): synthetic scikit-learn SOH and RUL prediction with held-out metrics.
+- [Quantum Battery Optimization Lab](https://battery-passport-platform.vercel.app/quantum-battery): four-qubit QAOA simulation and exact classical benchmark.
+- [Orbit monitoring](https://orbit-cloud-engineering.onrender.com/battery/): nine service checks and rule-based incident analysis.
+
+The dashboard contains 15 modules. Simulation results do not establish physical battery accuracy, quantum advantage or industrial certification.
 
 ## Technology Stack
 
