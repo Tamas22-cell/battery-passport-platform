@@ -711,3 +711,6 @@ from .bms_routes import router as bms_router
 from .bms_storage import install as install_bms_storage
 app.include_router(bms_router)
 install_bms_storage(app)
+
+from .ai_health_routes import router as ai_health_router
+app.include_router(ai_health_router)
