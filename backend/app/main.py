@@ -708,4 +708,6 @@ def listener_status():
 
 
 from .bms_routes import router as bms_router
+from .bms_storage import install as install_bms_storage
 app.include_router(bms_router)
+install_bms_storage(app)
