@@ -705,3 +705,7 @@ def listener_status():
                     "lag_blocks": lag, "checkpoint_age_seconds": age}
     except Exception:
         raise HTTPException(503, "Checkpoint status unavailable")
+
+
+from .bms_routes import router as bms_router
+app.include_router(bms_router)
